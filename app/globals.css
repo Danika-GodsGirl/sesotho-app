@@ -222,3 +222,7 @@ h1, h2, h3 { line-height: 1.2; margin: 0 0 0.3em; }
 @media (max-width: 380px) {
   .tag { display: none; }
 }
+
+.reveal { margin-top: 16px; border-top: 2px dashed var(--line); padding-top: 14px; }
+.reveal .row { margin-top: 10px; }
+.tabbar a { padding: 4px 6px; }

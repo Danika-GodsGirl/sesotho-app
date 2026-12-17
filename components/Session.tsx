@@ -17,6 +17,7 @@ export type Ex =
   | { kind: "type"; item: Item }
   | { kind: "listen"; item: Item; options: Item[] }
   | { kind: "speak"; item: Item }
+  | { kind: "recall"; item: Item }
   | { kind: "build"; sentence: { st: string; en: string; af: string }; tiles: string[] }
   | { kind: "dialogue"; unit: Unit };
 
@@ -80,6 +81,10 @@ export function buildFinal(unit: Unit): Ex[] {
   });
   ex.push({ kind: "dialogue", unit });
   return ex;
+}
+
+export function buildSpeakDrill(items: Item[]): Ex[] {
+  return shuffle(items).map((it): Ex => ({ kind: "recall", item: it }));
 }
 
 export function buildReview(items: Item[]): Ex[] {
@@ -241,6 +246,8 @@ function ExerciseView({
       return <TypeIt item={ex.item} lang={lang} result={result} onResult={onResult} onNext={onNext} />;
     case "speak":
       return <Speak item={ex.item} lang={lang} onDone={() => onNext()} />;
+    case "recall":
+      return <Recall item={ex.item} lang={lang} result={result} onResult={onResult} onNext={onNext} />;
     case "build":
       return <Build ex={ex} lang={lang} result={result} onResult={onResult} onNext={onNext} />;
     case "dialogue":
@@ -426,6 +433,64 @@ function Speak({ item, lang, onDone }: { item: Item; lang: Lang; onDone: () => v
           ✓ {t("gotIt", lang)}
         </button>
       </div>
+    </div>
+  );
+}
+
+function Recall({
+  item,
+  lang,
+  result,
+  onResult,
+  onNext,
+}: {
+  item: Item;
+  lang: Lang;
+  result: null | "exact" | "close" | "wrong";
+  onResult: (item: Item, r: "exact" | "close" | "wrong") => void;
+  onNext: () => void;
+}) {
+  const [shown, setShown] = useState(false);
+  const r = useRecorder();
+  return (
+    <div className="speak">
+      <p className="prompt">{lang === "af" ? "Sê dit hardop in Sesotho" : "Say it out loud in Sesotho"}</p>
+      <h2 className="prompt-text">{meaning(item, lang)}</h2>
+      <div className="row wrap center-row">
+        {!r.recording ? (
+          <button className="btn rec" onClick={r.start}>🎙️ {t("record", lang)}</button>
+        ) : (
+          <button className="btn danger pulse" onClick={r.stop}>■ {t("stop", lang)}</button>
+        )}
+        {r.url && !r.recording && (
+          <button className="btn ghost" onClick={() => playUrl(r.url!)}>▶ {t("playMine", lang)}</button>
+        )}
+      </div>
+      {!shown ? (
+        <button className="btn primary wide" onClick={() => setShown(true)}>
+          {lang === "af" ? "Wys die antwoord" : "Show the answer"}
+        </button>
+      ) : (
+        <div className="reveal">
+          <div className="st-head">
+            <h2 className="st xl">{item.st}</h2>
+            <AudioButton itemId={item.id} />
+          </div>
+          <p className="say"><span className="muted">{t("pronounce", lang)}:</span> <em>{item.say}</em></p>
+          {!result ? (
+            <div className="row">
+              <button className="btn danger grow" onClick={() => onResult(item, "wrong")}>
+                {lang === "af" ? "Nog nie" : "Not yet"}
+              </button>
+              <button className="btn primary grow" onClick={() => onResult(item, "exact")}>
+                {lang === "af" ? "Ek het dit reg gesê" : "I got it"}
+              </button>
+            </div>
+          ) : (
+            <button className="btn primary wide" onClick={onNext} autoFocus>{t("next", lang)} →</button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

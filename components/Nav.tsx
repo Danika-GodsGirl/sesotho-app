@@ -11,6 +11,7 @@ export function Nav() {
   const links = [
     { href: "/", icon: "🏠", label: t("home", lang) },
     { href: "/review", icon: "🔁", label: t("review", lang) },
+    { href: "/phrases", icon: "📖", label: lang === "af" ? "Frases" : "Phrases" },
     { href: "/family", icon: "👨‍👩‍👧", label: t("family", lang) },
     { href: "/settings", icon: "⚙️", label: t("settings", lang) },
   ];

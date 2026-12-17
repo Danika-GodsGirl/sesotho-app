@@ -1,4 +1,5 @@
 import type { Course } from "./types";
+import { units2 } from "./sesotho2";
 
 // Sesotho (Southern Sotho), South African orthography.
 // DRAFT CONTENT: please have a first-language Sesotho speaker check it.
@@ -464,6 +465,8 @@ export const sesotho: Course = {
     },
   ],
 };
+
+sesotho.units.push(...units2);
 
 export const allItems = sesotho.units.flatMap((u) => u.items.map((it) => ({ ...it, unitId: u.id })));
 export const itemById = new Map(allItems.map((i) => [i.id, i]));
