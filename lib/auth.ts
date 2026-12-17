@@ -2,13 +2,13 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createHash } from "crypto";
-import { db, dbUrl, NoDbError } from "./db";
+import { getUsers, NoDbError } from "./db";
 
 const COOKIE = "bua_session";
 const MAX_AGE = 60 * 60 * 24 * 90; // 90 days
 
 function secret() {
-  const s = process.env.AUTH_SECRET || createHash("sha256").update("bua:" + (dbUrl() || "")).digest("hex");
+  const s = process.env.AUTH_SECRET || createHash("sha256").update("bua:" + (process.env.BLOB_READ_WRITE_TOKEN || process.env.VERCEL_PROJECT_ID || "")).digest("hex");
   return new TextEncoder().encode(s);
 }
 
@@ -59,7 +59,7 @@ export async function requireUser() {
   const s = await getSession();
   if (!s) return null;
   // make sure the user still exists
-  const sql = await db();
-  const rows = await sql`SELECT id FROM users WHERE id = ${s.uid}`;
-  return rows.length ? s : null;
+  const users = await getUsers();
+  const u = users.find((x) => x.id === s.uid);
+  return u ? { uid: u.id, name: u.name, admin: u.is_admin } : null;
 }

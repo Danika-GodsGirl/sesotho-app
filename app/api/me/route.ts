@@ -1,4 +1,4 @@
-import { db, hasDb } from "@/lib/db";
+import { getSettings, getUsers, hasDb } from "@/lib/db";
 import { getSession, handleError, json } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -6,19 +6,12 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     if (!hasDb()) return json({ user: null, nodb: true });
-    const sql = await db();
-    const count = Number((await sql`SELECT COUNT(*)::int AS c FROM users`)[0].c);
+    const users = await getUsers();
     const s = await getSession();
-    if (!s) return json({ user: null, nodb: false, firstUser: count === 0 });
-    const rows = await sql`SELECT id, name, is_admin FROM users WHERE id = ${s.uid}`;
-    if (!rows.length) return json({ user: null, nodb: false, firstUser: count === 0 });
-    const admin = !!rows[0].is_admin;
-    let familyCode: string | undefined;
-    if (admin) {
-      const r = (await sql`SELECT value FROM settings WHERE key = 'family_code'`)[0];
-      familyCode = r ? String(r.value) : undefined;
-    }
-    return json({ user: { uid: s.uid, name: String(rows[0].name), admin }, familyCode, nodb: false });
+    const u = s ? users.find((x) => x.id === s.uid) : undefined;
+    if (!u) return json({ user: null, nodb: false, firstUser: users.length === 0 });
+    const familyCode = u.is_admin ? (await getSettings()).family_code : undefined;
+    return json({ user: { uid: u.id, name: u.name, admin: u.is_admin }, familyCode, nodb: false });
   } catch (e) {
     return handleError(e);
   }

@@ -10,12 +10,12 @@ A free family app for learning Sesotho (South African spelling): understand, rea
 
 ## Setup (Vercel)
 1. Deploy this repo on Vercel (Hobby plan is free for personal use).
-2. In the Vercel project: **Storage → Create Database → Neon (Postgres)**, free plan, connect to this project.
-   This adds `DATABASE_URL`. Tables are created automatically on first use.
+2. Create a private **Vercel Blob** store and connect it to this project (Storage tab).
+   This adds `BLOB_READ_WRITE_TOKEN`. Data files are created automatically on first use.
 3. Optional: add an `AUTH_SECRET` environment variable (any long random string).
 4. Redeploy. The first person to create an account becomes the family admin and gets a family code to share.
 
-Without a database the app still works; progress is just saved on each device.
+Without storage the app still works; progress is just saved on each device.
 
 ## Content
 Lesson content is in `lib/content/sesotho.ts`. It is a first draft and should be checked by a first-language Sesotho speaker.

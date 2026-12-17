@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
-import { db } from "@/lib/db";
+import { getSettings, getUsers, saveSettings, saveUsers } from "@/lib/db";
 import { createSession, handleError, json } from "@/lib/auth";
 
 export async function POST(req: Request) {
@@ -15,25 +15,21 @@ export async function POST(req: Request) {
     if (!/^[a-z0-9._-]{3,30}$/.test(username)) return json({ error: "username" }, 400);
     if (password.length < 6) return json({ error: "password" }, 400);
 
-    const sql = await db();
-    const count = Number((await sql`SELECT COUNT(*)::int AS c FROM users`)[0].c);
-    const isFirst = count === 0;
+    const users = await getUsers();
+    const isFirst = users.length === 0;
+    const settings = await getSettings();
 
-    if (!isFirst) {
-      const row = (await sql`SELECT value FROM settings WHERE key = 'family_code'`)[0];
-      if (!row || row.value !== code) return json({ error: "code" }, 403);
-    }
-
-    const exists = await sql`SELECT id FROM users WHERE username = ${username}`;
-    if (exists.length) return json({ error: "taken" }, 409);
+    if (!isFirst && settings.family_code !== code) return json({ error: "code" }, 403);
+    if (users.some((u) => u.username === username)) return json({ error: "taken" }, 409);
 
     const hash = await bcrypt.hash(password, 10);
-    const rows = await sql`INSERT INTO users (username, name, pass, is_admin) VALUES (${username}, ${name}, ${hash}, ${isFirst}) RETURNING id`;
-    const uid = Number(rows[0].id);
+    const uid = users.reduce((m, u) => Math.max(m, u.id), 0) + 1;
+    users.push({ id: uid, username, name, pass: hash, is_admin: isFirst, created_at: new Date().toISOString() });
+    await saveUsers(users);
 
     if (isFirst) {
-      const fam = "BUA-" + randomBytes(3).toString("hex").toUpperCase();
-      await sql`INSERT INTO settings (key, value) VALUES ('family_code', ${fam}) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
+      settings.family_code = "BUA-" + randomBytes(3).toString("hex").toUpperCase();
+      await saveSettings(settings);
     }
 
     const res = json({ ok: true, user: { uid, name, admin: isFirst } });
